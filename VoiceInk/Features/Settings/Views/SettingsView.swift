@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var updaterViewModel: UpdaterViewModel
     @EnvironmentObject private var menuBarManager: MenuBarManager
+    @AppStorage("ShowMenuBarIcon") private var showMenuBarIcon = true
     @EnvironmentObject private var recordingShortcutManager: RecordingShortcutManager
     @EnvironmentObject private var recorderUIManager: RecorderUIManager
     @EnvironmentObject private var transcriptionModelManager: TranscriptionModelManager
@@ -239,6 +240,8 @@ struct SettingsView: View {
 
             Section("General") {
                 Toggle("Hide Dock Icon", isOn: $menuBarManager.isMenuBarOnly)
+
+                Toggle("Show Menu Bar Icon", isOn: $showMenuBarIcon)
 
                 Toggle(
                     String(localized: "Launch at Login"),

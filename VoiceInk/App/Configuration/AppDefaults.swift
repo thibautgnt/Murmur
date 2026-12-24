@@ -68,7 +68,7 @@ enum AppDefaults {
 
             // UI & Behavior
             "IsMenuBarOnly": true,
-            "ShowMenuBarIcon": false,
+            "ShowMenuBarIcon": true,
             AppAppearancePreference.userDefaultsKey: AppAppearancePreference.system.rawValue,
             AppLanguagePreference.userDefaultsKey: AppLanguagePreference.systemValue,
             // Enhancement

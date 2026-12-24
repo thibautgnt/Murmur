@@ -65,6 +65,11 @@ final class Transcription {
         self.transcriptionStatus = transcriptionStatus.rawValue
     }
 
+    /// The enhanced text when there is one.
+    var preferredText: String {
+        enhancedText.flatMap { $0.isEmpty ? nil : $0 } ?? text
+    }
+
     func markAsCanceledTranscription(
         duration: TimeInterval? = nil,
         modelName: String? = nil

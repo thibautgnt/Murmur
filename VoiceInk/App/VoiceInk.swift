@@ -26,7 +26,7 @@ struct VoiceInkApp: App {
     @StateObject private var activeWindowService = ActiveWindowService.shared
     @AppStorage(OnboardingSettings.completedV2Key) private var hasCompletedOnboardingV2 = false
     @AppStorage("enableAnnouncements") private var enableAnnouncements = true
-    @AppStorage("ShowMenuBarIcon") private var showMenuBarIcon = false
+    @AppStorage("ShowMenuBarIcon") private var showMenuBarIcon = true
     @State private var didShowLaunchReminders = false
 
     // Audio cleanup manager for automatic deletion of old audio files
@@ -399,6 +399,7 @@ struct VoiceInkApp: App {
                 .environmentObject(updaterViewModel)
                 .environmentObject(aiService)
                 .environmentObject(enhancementService)
+                .modelContainer(container)
         } label: {
             let image: NSImage = {
                 let ratio = $0.size.height / $0.size.width

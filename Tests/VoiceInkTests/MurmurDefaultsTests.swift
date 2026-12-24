@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import VoiceInk
 
@@ -11,7 +12,7 @@ struct MurmurDefaultsTests {
         #expect(registered["SelectedLanguage"] as? String == "fr")
         #expect(registered["RecorderType"] as? String == "notch")
         #expect(registered["IsMenuBarOnly"] as? Bool == true)
-        #expect(registered["ShowMenuBarIcon"] as? Bool == false)
+        #expect(registered["ShowMenuBarIcon"] as? Bool == true)
         #expect(registered["isSystemMuteEnabled"] as? Bool == false)
     }
 
@@ -70,5 +71,35 @@ struct RefineLanguageTests {
         #expect(!VoiceInkRefineService.isTranslation(
             of: "on push le fix sur la branche main et on merge la PR",
             "On push le fix sur la branche main et on merge la PR."))
+    }
+}
+
+@Suite("Recent transcripts in the menu bar")
+struct RecentTranscriptsTests {
+    @Test func titlesAreOneShortLine() {
+        #expect(LastTranscriptionService.menuTitle(for: " Bonjour\n\nà  tous ") == "Bonjour à tous")
+        let long = LastTranscriptionService.menuTitle(for: String(repeating: "mot ", count: 40))
+        #expect(long.count <= 60 && long.hasSuffix("…"))
+    }
+
+    @MainActor @Test func onlyTheLatestCompletedOnesAreListed() throws {
+        let container = try ModelContainer(
+            for: Transcription.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let context = container.mainContext
+        for i in 0..<7 {
+            let t = Transcription(text: "t\(i)", duration: 1, transcriptionStatus: .completed)
+            t.timestamp = Date(timeIntervalSince1970: Double(i))
+            context.insert(t)
+        }
+        for (text, status) in [("failed", TranscriptionStatus.failed), ("", .completed), ("pending", .pending)] {
+            context.insert(Transcription(text: text, duration: 1, transcriptionStatus: status))
+        }
+
+        let listed = try context.fetch(LastTranscriptionService.recentCompleted(limit: 5))
+        #expect(listed.map(\.text) == ["t6", "t5", "t4", "t3", "t2"])
+
+        listed[0].enhancedText = "better"
+        listed[1].enhancedText = ""
+        #expect(listed[0].preferredText == "better" && listed[1].preferredText == "t5")
     }
 }

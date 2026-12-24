@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 struct MenuBarView: View {
@@ -16,6 +17,7 @@ struct MenuBarView: View {
     @ObservedObject private var modeManager = ModeManager.shared
     @ObservedObject var audioDeviceManager = AudioDeviceManager.shared
     @AppStorage(OnboardingSettings.completedV2Key) private var hasCompletedOnboardingV2 = false
+    @Query(LastTranscriptionService.recentCompleted(limit: 5)) private var recentTranscriptions: [Transcription]
 
     var body: some View {
         VStack {
@@ -43,6 +45,20 @@ struct MenuBarView: View {
 
     private var completedOnboardingMenu: some View {
         Group {
+            Section("Recent Transcripts (click to copy)") {
+                ForEach(recentTranscriptions) { transcription in
+                    Button(LastTranscriptionService.menuTitle(for: transcription.preferredText)) {
+                        LastTranscriptionService.copy(transcription)
+                    }
+                }
+
+                if recentTranscriptions.isEmpty {
+                    Text("No transcription available")
+                }
+            }
+
+            Divider()
+
             Button("Toggle Recorder") {
                 recorderUIManager.handleToggleRecorderPanelNotification()
             }

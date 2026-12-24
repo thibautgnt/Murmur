@@ -31,21 +31,33 @@ class LastTranscriptionService: ObservableObject {
             return
         }
 
-        // Prefer enhanced text; fallback to original text
-        let textToCopy: String = {
-            if let enhancedText = lastTranscription.enhancedText, !enhancedText.isEmpty {
-                return enhancedText
-            } else {
-                return lastTranscription.text
-            }
-        }()
+        copy(lastTranscription, message: String(localized: "Last transcription copied"))
+    }
 
-        let success = ClipboardManager.copyToClipboard(textToCopy)
+    static func recentCompleted(limit: Int) -> FetchDescriptor<Transcription> {
+        let completed = TranscriptionStatus.completed.rawValue
+        var descriptor = FetchDescriptor<Transcription>(
+            predicate: #Predicate { $0.transcriptionStatus == completed && $0.text != "" },
+            sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
+        )
+        descriptor.fetchLimit = limit
+        return descriptor
+    }
+
+    static func menuTitle(for text: String) -> String {
+        let line = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return line.count > 60 ? line.prefix(59).trimmingCharacters(in: .whitespaces) + "…" : line
+    }
+
+    static func copy(
+        _ transcription: Transcription, message: String = String(localized: "Copied to clipboard")
+    ) {
+        let success = ClipboardManager.copyToClipboard(transcription.preferredText)
 
         Task { @MainActor in
             if success {
                 NotificationManager.shared.showNotification(
-                    title: String(localized: "Last transcription copied"),
+                    title: message,
                     type: .success
                 )
             } else {
