@@ -26410,12 +26410,12 @@
         }
       }
     },
-    "Recent Transcripts (click to copy)" : {
+    "Click to copy" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dernières dictées (cliquer pour copier)"
+            "value" : "Cliquer pour copier"
           }
         }
       }
@@ -26426,6 +26426,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher l'icône dans la barre des menus"
+          }
+        }
+      }
+    },
+    "Open Murmur" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Murmur"
+          }
+        }
+      }
+    },
+    "Start Dictation" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer la dictée"
+          }
+        }
+      }
+    },
+    "Stop Dictation" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter la dictée"
           }
         }
       }

@@ -76,12 +76,6 @@ struct RefineLanguageTests {
 
 @Suite("Recent transcripts in the menu bar")
 struct RecentTranscriptsTests {
-    @Test func titlesAreOneShortLine() {
-        #expect(LastTranscriptionService.menuTitle(for: " Bonjour\n\nà  tous ") == "Bonjour à tous")
-        let long = LastTranscriptionService.menuTitle(for: String(repeating: "mot ", count: 40))
-        #expect(long.count <= 60 && long.hasSuffix("…"))
-    }
-
     @MainActor @Test func onlyTheLatestCompletedOnesAreListed() throws {
         let container = try ModelContainer(
             for: Transcription.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))

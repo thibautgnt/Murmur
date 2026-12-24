@@ -3,6 +3,7 @@ import SwiftUI
 
 struct MenuBarView: View {
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var engine: VoiceInkEngine
     @EnvironmentObject var recorderUIManager: RecorderUIManager
     @EnvironmentObject var transcriptionModelManager: TranscriptionModelManager
@@ -20,111 +21,127 @@ struct MenuBarView: View {
     @Query(LastTranscriptionService.recentCompleted(limit: 5)) private var recentTranscriptions: [Transcription]
 
     var body: some View {
-        VStack {
+        VStack(alignment: .leading, spacing: 11) {
             if hasCompletedOnboardingV2 {
-                completedOnboardingMenu
+                recentTranscripts
+                footer
             } else {
-                onboardingMenu
+                HStack {
+                    Button("Complete Onboarding") { showMainWindow() }
+                    Spacer()
+                    quitButton
+                }
+            }
+        }
+        .padding(14)
+        .frame(width: 300)
+        // Scrim under the glass so contrast holds over a light desktop.
+        .background(.black.opacity(0.25))
+    }
+
+    private var recentTranscripts: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Recent Transcripts").font(.system(size: 13, weight: .semibold))
+                Spacer()
+                if !recentTranscriptions.isEmpty {
+                    Text("Click to copy").font(.system(size: 11)).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.bottom, 2)
+
+            ForEach(recentTranscriptions) { transcription in
+                TranscriptRow(text: transcription.preferredText, date: transcription.timestamp) {
+                    ClipboardManager.copyToClipboard(transcription.preferredText)
+                }
+            }
+
+            if recentTranscriptions.isEmpty {
+                Text("Your recent transcriptions will appear here.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(10)
+                    .panelSurface()
             }
         }
     }
 
-    private var onboardingMenu: some View {
-        Group {
-            Button("Complete Onboarding") {
-                showMainWindow()
-            }
-
-            Divider()
-
-            Button("Quit Murmur") {
-                NSApplication.shared.terminate(nil)
-            }
-        }
-    }
-
-    private var completedOnboardingMenu: some View {
-        Group {
-            Section("Recent Transcripts (click to copy)") {
-                ForEach(recentTranscriptions) { transcription in
-                    Button(LastTranscriptionService.menuTitle(for: transcription.preferredText)) {
-                        LastTranscriptionService.copy(transcription)
-                    }
-                }
-
-                if recentTranscriptions.isEmpty {
-                    Text("No transcription available")
-                }
-            }
-
-            Divider()
-
-            Button("Toggle Recorder") {
+    private var footer: some View {
+        HStack(spacing: 8) {
+            modeMenu
+            Spacer(minLength: 0)
+            let isRecording = engine.recordingState == .recording
+            PanelButton(
+                symbol: isRecording ? "stop.fill" : "mic.fill",
+                help: isRecording ? "Stop Dictation" : "Start Dictation",
+                tint: isRecording ? .red.opacity(0.7) : nil
+            ) {
+                dismiss()
                 recorderUIManager.handleToggleRecorderPanelNotification()
             }
+            PanelButton(symbol: "clock.arrow.circlepath", help: "Quick History") {
+                dismiss()
+                menuBarManager.openQuickHistory()
+            }
+            settingsMenu
+            quitButton
+        }
+    }
+
+    private var quitButton: some View {
+        PanelButton(symbol: "power", help: "Quit Murmur") { NSApplication.shared.terminate(nil) }
+    }
+
+    private var modeMenu: some View {
+        Menu {
+            ForEach(modeManager.enabledConfigurations) { config in
+                Toggle(
+                    config.name,
+                    isOn: Binding(
+                        get: { modeManager.currentEffectiveConfiguration?.id == config.id },
+                        set: { _ in modeManager.setActiveConfiguration(config) }
+                    )
+                )
+            }
 
             Divider()
 
-            Menu {
-                ForEach(modeManager.enabledConfigurations) { config in
-                    Button {
-                        modeManager.setActiveConfiguration(config)
-                    } label: {
-                        let isActive = modeManager.currentEffectiveConfiguration?.id == config.id
-                        Text(isActive ? "\(config.name)  ✓" : config.name)
-                    }
-                }
+            Button("Manage Modes") { showMainWindowAndNavigate(to: "Modes") }
+            Button("Manage Models") { showMainWindowAndNavigate(to: "AI Models") }
+        } label: {
+            Text(modeManager.currentEffectiveConfiguration?.name ?? String(localized: "None"))
+                .font(.system(size: 11, weight: .medium))
+                .lineLimit(1)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: 110, alignment: .leading)
+        .help("Mode")
+    }
 
-                if modeManager.enabledConfigurations.isEmpty {
-                    Text("No modes available")
-                        .foregroundColor(.secondary)
-                }
+    private var settingsMenu: some View {
+        Menu {
+            Button("Open Murmur") { showMainWindow() }
+            Button("Settings") { showMainWindowAndNavigate(to: "Settings") }
 
-                Divider()
+            Divider()
 
-                Button("Manage Modes") {
-                    showMainWindowAndNavigate(to: "Modes")
-                }
-
-                Button("Manage Models") {
-                    showMainWindowAndNavigate(to: "AI Models")
-                }
-            } label: {
-                HStack {
-                    Image(systemName: "sparkles.square.fill.on.square")
-                        .font(.system(size: 11, weight: .medium))
-                    let activeMode = modeManager.currentEffectiveConfiguration
-                    Text(String(format: String(localized: "Mode: %@"), activeMode?.name ?? String(localized: "None")))
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 10))
-                }
-            }
-
-            Menu {
+            Menu("Audio Input") {
                 ForEach(audioDeviceManager.availableDevices, id: \.id) { device in
-                    Button {
-                        audioDeviceManager.selectDeviceAndSwitchToCustomMode(id: device.id)
-                    } label: {
-                        let isActive = audioDeviceManager.getCurrentDevice() == device.id
-                        Text(isActive ? "\(device.name)  ✓" : device.name)
-                    }
+                    Toggle(
+                        device.name,
+                        isOn: Binding(
+                            get: { audioDeviceManager.getCurrentDevice() == device.id },
+                            set: { _ in audioDeviceManager.selectDeviceAndSwitchToCustomMode(id: device.id) }
+                        )
+                    )
                 }
 
                 if audioDeviceManager.availableDevices.isEmpty {
                     Text("No devices available")
-                        .foregroundColor(.secondary)
-                }
-            } label: {
-                HStack {
-                    Image(systemName: "mic.fill")
-                        .font(.system(size: 11, weight: .medium))
-                    Text("Audio Input")
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 10))
                 }
             }
-
-            Divider()
 
             Button("Retry Last Transcription") {
                 LastTranscriptionService.retryLastTranscription(
@@ -135,25 +152,9 @@ struct MenuBarView: View {
                 )
             }
 
-            Button("Copy Last Transcription") {
-                LastTranscriptionService.copyLastTranscription(from: engine.modelContext)
-            }
-            .keyboardShortcut("c", modifiers: [.command, .shift])
+            Divider()
 
-            Button("Quick History") {
-                menuBarManager.openQuickHistory()
-            }
-            .keyboardShortcut("h", modifiers: [.command, .shift])
-
-            Button(menuBarManager.isMenuBarOnly ? "Show Dock Icon" : "Hide Dock Icon") {
-                let shouldShowMainWindow = menuBarManager.isMenuBarOnly
-                menuBarManager.toggleMenuBarOnly()
-
-                if shouldShowMainWindow {
-                    showMainWindow()
-                }
-            }
-            .keyboardShortcut("d", modifiers: [.command, .shift])
+            Toggle("Hide Dock Icon", isOn: $menuBarManager.isMenuBarOnly)
 
             Toggle(
                 "Launch at Login",
@@ -164,25 +165,21 @@ struct MenuBarView: View {
             )
             .disabled(launchAtLoginManager.isUpdating)
 
-            Divider()
-
-            Button("Settings") {
-                showMainWindowAndNavigate(to: "Settings")
-            }
-            .keyboardShortcut(",", modifiers: .command)
-
-            Button("Check for Updates") {
-                updaterViewModel.checkForUpdates()
-            }
-            .disabled(!updaterViewModel.canCheckForUpdates)
-
-            Button("Quit Murmur") {
-                NSApplication.shared.terminate(nil)
-            }
+            Button("Check for Updates") { updaterViewModel.checkForUpdates() }
+                .disabled(!updaterViewModel.canCheckForUpdates)
+        } label: {
+            PanelIcon(symbol: "slider.horizontal.3")
         }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Settings")
+        .accessibilityLabel("Settings")
     }
 
     private func showMainWindow() {
+        dismiss()
         let existingWindow = WindowManager.shared.currentMainWindow()
         menuBarManager.activateForPresentedWindow()
 

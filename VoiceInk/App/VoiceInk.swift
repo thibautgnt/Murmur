@@ -411,7 +411,7 @@ struct VoiceInkApp: App {
             Image(nsImage: image)
                 .background(MainWindowRequestBridge(menuBarManager: menuBarManager))
         }
-        .menuBarExtraStyle(.menu)
+        .menuBarExtraStyle(.window)
 
         #if DEBUG
             WindowGroup("Debug") {

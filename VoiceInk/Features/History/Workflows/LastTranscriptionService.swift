@@ -20,20 +20,6 @@ class LastTranscriptionService: ObservableObject {
         }
     }
 
-    static func copyLastTranscription(from modelContext: ModelContext) {
-        guard let lastTranscription = getLastTranscription(from: modelContext) else {
-            Task { @MainActor in
-                NotificationManager.shared.showNotification(
-                    title: String(localized: "No transcription available"),
-                    type: .error
-                )
-            }
-            return
-        }
-
-        copy(lastTranscription, message: String(localized: "Last transcription copied"))
-    }
-
     static func recentCompleted(limit: Int) -> FetchDescriptor<Transcription> {
         let completed = TranscriptionStatus.completed.rawValue
         var descriptor = FetchDescriptor<Transcription>(
@@ -42,31 +28,6 @@ class LastTranscriptionService: ObservableObject {
         )
         descriptor.fetchLimit = limit
         return descriptor
-    }
-
-    static func menuTitle(for text: String) -> String {
-        let line = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        return line.count > 60 ? line.prefix(59).trimmingCharacters(in: .whitespaces) + "…" : line
-    }
-
-    static func copy(
-        _ transcription: Transcription, message: String = String(localized: "Copied to clipboard")
-    ) {
-        let success = ClipboardManager.copyToClipboard(transcription.preferredText)
-
-        Task { @MainActor in
-            if success {
-                NotificationManager.shared.showNotification(
-                    title: message,
-                    type: .success
-                )
-            } else {
-                NotificationManager.shared.showNotification(
-                    title: String(localized: "Failed to copy transcription"),
-                    type: .error
-                )
-            }
-        }
     }
 
     static func pasteLastTranscription(from modelContext: ModelContext) {
