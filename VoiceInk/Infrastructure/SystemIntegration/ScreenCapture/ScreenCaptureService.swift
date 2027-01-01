@@ -212,7 +212,8 @@ class ScreenCaptureService {
     private nonisolated static func extractText(from cgImage: CGImage) async -> String? {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = true
+        // Correction triples the CPU cost of every recording and finds no more words.
+        request.usesLanguageCorrection = false
         request.automaticallyDetectsLanguage = true
 
         let requestHandler = VNImageRequestHandler(cgImage: cgImage, options: [:])
