@@ -98,3 +98,23 @@ struct RecentTranscriptsTests {
     }
 }
 
+@Suite("Notch waveform")
+struct NotchWaveformTests {
+    @Test func barsStayFlatInSilenceAndInsideTheNotch() {
+        for index in 0..<5 {
+            for time in stride(from: 0.0, to: 2.0, by: 0.05) {
+                #expect(NotchIslandWaveform.barHeight(index: index, level: 0, time: time, maxHeight: 24) == 3)
+                let loud = NotchIslandWaveform.barHeight(index: index, level: 1, time: time, maxHeight: 24)
+                #expect(loud > 3 && loud <= 24)
+            }
+        }
+    }
+}
+
+@Suite("Search")
+struct MurmurSearchTests {
+    @Test func searchNeverOffersTheHiddenProPage() {
+        #expect(AppSearchIndex.results(for: "license").allSatisfy { $0.page != .license })
+        #expect(!AppSearchIndex.results(for: "audio").isEmpty)
+    }
+}
