@@ -168,6 +168,7 @@ class AudioDeviceManager: ObservableObject {
         let devices = deviceIDs.compactMap { deviceID -> (id: AudioDeviceID, uid: String, name: String)? in
             guard let name = getDeviceName(deviceID: deviceID),
                 let uid = getDeviceUID(deviceID: deviceID),
+                !SystemAudioTap.isTapDevice(uid: uid),
                 isValidInputDevice(deviceID: deviceID)
             else {
                 return nil

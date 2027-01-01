@@ -234,6 +234,13 @@ struct ModeConfigFormView: View {
 
             languagePicker
 
+            Toggle(isOn: $draft.capturesSystemAudio) {
+                HStack(spacing: 4) {
+                    Text("Record system audio")
+                    InfoTip("Transcribe what your Mac plays (a call, a video) instead of your microphone. Start this mode with its own shortcut.")
+                }
+            }
+
             ExpandableSettingsRow(
                 title: "Transcription Formatting",
                 isExpanded: $draft.isTranscriptionFormattingExpanded

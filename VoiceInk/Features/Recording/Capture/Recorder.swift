@@ -7,6 +7,7 @@ import os
 @MainActor
 class Recorder: NSObject, ObservableObject {
     var recorder: CoreAudioRecorder?
+    private var systemAudioTap: SystemAudioTap?
     let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "Recorder")
     let deviceManager = AudioDeviceManager.shared
     private var lifecycleCancellable: AnyCancellable?
@@ -50,7 +51,12 @@ class Recorder: NSObject, ObservableObject {
         schedulePrepareForCurrentDevice(reason: "init")
     }
 
-    func startRecording(toOutputFile url: URL) async throws {
+    func startRecording(toOutputFile url: URL, capturesSystemAudio: Bool = false) async throws {
+        if capturesSystemAudio {
+            try await startSystemAudioRecording(toOutputFile: url)
+            return
+        }
+
         let resolution = deviceManager.resolveCurrentRecordingDevice()
         guard var deviceID = resolution.deviceID else {
             onAudioChunk = nil
@@ -105,7 +111,29 @@ class Recorder: NSObject, ObservableObject {
         }
     }
 
+    /// Records the Mac's output instead of a microphone: no muting, no media pause, no device routing.
+    private func startSystemAudioRecording(toOutputFile url: URL) async throws {
+        let coreAudioRecorder = recorder ?? CoreAudioRecorder()
+        coreAudioRecorder.onAudioChunk = onAudioChunk
+        recorder = coreAudioRecorder
+
+        do {
+            let tap = try SystemAudioTap()
+            systemAudioTap = tap
+            try await startHardwareRecording(coreAudioRecorder, to: url, deviceID: tap.deviceID)
+            resetAudioMeter()
+        } catch {
+            logger.error("Failed to start system audio recording error=\(error, privacy: .public)")
+            await stopRecording()
+            throw RecorderError.couldNotStartRecording
+        }
+    }
+
     func stopRecording() async {
+        if systemAudioTap != nil {
+            await stopSystemAudioRecording()
+            return
+        }
         recordingDeviceNotificationTask?.cancel()
         recordingDeviceNotificationTask = nil
         let playbackSessionID = self.playbackSessionID
@@ -135,6 +163,23 @@ class Recorder: NSObject, ObservableObject {
             }
         }
         deviceManager.recordingDidStop()
+    }
+
+    private func stopSystemAudioRecording() async {
+        let currentRecorder = recorder
+        let tap = systemAudioTap
+        systemAudioTap = nil
+        await withCheckedContinuation { continuation in
+            audioSetupQueue.async {
+                // The prepared AUHAL points at the tap device, which is about to disappear.
+                currentRecorder?.teardown()
+                tap?.invalidate()
+                continuation.resume()
+            }
+        }
+        onAudioChunk = nil
+        resetAudioMeter()
+        schedulePrepareForCurrentDevice(reason: "system-audio-finished")
     }
 
     private func muteSystemAudio(sessionID: UUID) {

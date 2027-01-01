@@ -285,7 +285,11 @@ class VoiceInkEngine: NSObject, ObservableObject {
                             let realtimeAudioGate = RealtimeAudioChunkGate()
                             self.recorder.onAudioChunk = realtimeAudioGate.receive
 
-                            try await self.recorder.startRecording(toOutputFile: permanentURL)
+                            let capturesSystemAudio = modeId
+                                .flatMap { ModeManager.shared.getConfiguration(with: $0) }?
+                                .capturesSystemAudio ?? false
+                            try await self.recorder.startRecording(
+                                toOutputFile: permanentURL, capturesSystemAudio: capturesSystemAudio)
 
                             guard self.activeRecordingStartID == startID,
                                 self.recorderUIManager?.isRecorderPanelVisible ?? false,

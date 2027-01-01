@@ -64,12 +64,13 @@ struct ModeConfig: Codable, Identifiable, Equatable {
     var customCommand: ModeCustomCommand?
     var isEnabled: Bool = true
     var isDefault: Bool = false
+    var capturesSystemAudio: Bool = false
 
     enum CodingKeys: String, CodingKey {
         case id, name, icon, appConfigs, urlConfigs, triggerGroups, triggerWords, isAIEnhancementEnabled,
             selectedPrompt, isRealtimeTranscriptionEnabled, selectedLanguage, isTextFormattingEnabled,
             useClipboardContext, useSelectedTextContext, useScreenCapture, selectedAIProvider, selectedAIModel,
-            outputMode, autoSendKey, isAutoSendEnabled, customCommand, isEnabled, isDefault
+            outputMode, autoSendKey, isAutoSendEnabled, customCommand, isEnabled, isDefault, capturesSystemAudio
         case legacyEmoji = "emoji"
         case selectedWhisperModel
         case selectedTranscriptionModelName
@@ -85,7 +86,7 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         isTextFormattingEnabled: Bool = false, selectedAIProvider: String? = nil, selectedAIModel: String? = nil,
         outputMode: ModeOutputMode = .paste, autoSendKey: FinishAndSendKey = .none,
         customCommand: ModeCustomCommand? = nil,
-        isEnabled: Bool = true, isDefault: Bool = false
+        isEnabled: Bool = true, isDefault: Bool = false, capturesSystemAudio: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -110,6 +111,7 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         self.isTextFormattingEnabled = isTextFormattingEnabled
         self.isEnabled = isEnabled
         self.isDefault = isDefault
+        self.capturesSystemAudio = capturesSystemAudio
     }
 
     static func normalizedTriggerWords(_ words: [String]) -> [String] {
@@ -176,6 +178,7 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         }
         isEnabled = try container.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
         isDefault = try container.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
+        capturesSystemAudio = try container.decodeIfPresent(Bool.self, forKey: .capturesSystemAudio) ?? false
 
         if let newModelName = try container.decodeIfPresent(String.self, forKey: .selectedTranscriptionModelName) {
             selectedTranscriptionModelName = newModelName
@@ -211,6 +214,7 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         try container.encodeIfPresent(selectedTranscriptionModelName, forKey: .selectedTranscriptionModelName)
         try container.encode(isEnabled, forKey: .isEnabled)
         try container.encode(isDefault, forKey: .isDefault)
+        if capturesSystemAudio { try container.encode(capturesSystemAudio, forKey: .capturesSystemAudio) }
     }
 
     static func == (lhs: ModeConfig, rhs: ModeConfig) -> Bool {

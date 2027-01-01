@@ -2345,6 +2345,26 @@
         }
       }
     },
+    "Record system audio" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le son du Mac"
+          }
+        }
+      }
+    },
+    "Transcribe what your Mac plays (a call, a video) instead of your microphone. Start this mode with its own shortcut." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcrire ce que joue le Mac (un appel, une vidéo) au lieu du micro. Lancez ce mode avec son propre raccourci."
+          }
+        }
+      }
+    },
     "••••••••" : {
       "localizations" : {
         "de" : {

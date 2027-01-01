@@ -23,6 +23,7 @@ struct ModeConfigDraft {
     var autoSendKey: FinishAndSendKey
     var customCommand: String
     var isDefault: Bool
+    var capturesSystemAudio: Bool
     var isTranscriptionFormattingExpanded: Bool
 
     private var sourceConfig: ModeConfig?
@@ -54,6 +55,7 @@ struct ModeConfigDraft {
             autoSendKey = .none
             customCommand = inheritedConfig?.customCommand?.command ?? ""
             isDefault = false
+            capturesSystemAudio = false
             isTranscriptionFormattingExpanded = false
             sourceConfig = nil
 
@@ -73,6 +75,7 @@ struct ModeConfigDraft {
             selectedLanguage = latestConfig.selectedLanguage
             isTextFormattingEnabled = latestConfig.isTextFormattingEnabled
             useClipboardContext = latestConfig.useClipboardContext
+            capturesSystemAudio = latestConfig.capturesSystemAudio
             useSelectedTextContext = latestConfig.useSelectedTextContext
             useScreenCapture = latestConfig.useScreenCapture
             selectedAIProvider = latestConfig.selectedAIProvider
@@ -191,7 +194,8 @@ struct ModeConfigDraft {
                 outputMode: outputMode,
                 autoSendKey: savedAutoSendKey,
                 customCommand: savedCustomCommand,
-                isDefault: savedIsDefault
+                isDefault: savedIsDefault,
+                capturesSystemAudio: capturesSystemAudio
             )
 
         case .edit(let config):
@@ -217,6 +221,7 @@ struct ModeConfigDraft {
             updatedConfig.autoSendKey = savedAutoSendKey
             updatedConfig.customCommand = savedCustomCommand
             updatedConfig.isDefault = savedIsDefault
+            updatedConfig.capturesSystemAudio = capturesSystemAudio
             return updatedConfig
         }
     }
