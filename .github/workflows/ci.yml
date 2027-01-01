@@ -21,7 +21,7 @@ jobs:
   test:
     name: Unit tests
     needs: checks
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
