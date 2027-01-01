@@ -51,8 +51,8 @@ struct MenuBarView: View {
             .padding(.bottom, 2)
 
             ForEach(recentTranscriptions) { transcription in
-                TranscriptRow(text: transcription.preferredText, date: transcription.timestamp) {
-                    ClipboardManager.copyToClipboard(transcription.preferredText)
+                TranscriptRow(text: transcription.preferredHistoryText, date: transcription.timestamp) {
+                    ClipboardManager.copyToClipboard(transcription.preferredHistoryText)
                 }
             }
 

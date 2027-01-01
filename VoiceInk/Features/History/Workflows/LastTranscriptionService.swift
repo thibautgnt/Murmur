@@ -61,14 +61,8 @@ class LastTranscriptionService: ObservableObject {
             return
         }
 
-        // Prefer enhanced text; if unavailable, fallback to original text (which may contain an error message)
-        let textToPaste: String = {
-            if let enhancedText = lastTranscription.enhancedText, !enhancedText.isEmpty {
-                return enhancedText
-            } else {
-                return lastTranscription.text
-            }
-        }()
+        // Enhanced text, or the original when enhancement is missing or failed.
+        let textToPaste = lastTranscription.preferredHistoryText
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             CursorPaster.pasteAtCursor(textToPaste)

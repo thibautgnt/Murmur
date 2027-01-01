@@ -28,20 +28,22 @@ enum BackupImporter {
             )
         }
 
-        if categories.contains(.prompts) {
-            enhancementService.customPrompts = backup.customPrompts
+        if categories.contains(.prompts), let customPrompts = backup.customPrompts {
+            enhancementService.customPrompts = customPrompts
+            // Prompts from older backups are in an older format.
+            enhancementService.migratePromptsIfNeeded(importedFormat: backup.promptFormat ?? 0)
             shouldRepairModePromptSelections = true
-            print("Successfully imported \(backup.customPrompts.count) prompts.")
+            print("Successfully imported \(customPrompts.count) prompts.")
         }
 
-        if categories.contains(.modes) {
+        if categories.contains(.modes), let modeConfigs = backup.modeConfigs {
             let modeManager = ModeManager.shared
             for config in modeManager.configurations {
                 ShortcutStore.removeShortcutStorage(for: .mode(config.id))
             }
 
-            modeManager.configurations = backup.modeConfigs
-            let importedModeIds = Set(backup.modeConfigs.map(\.id))
+            modeManager.configurations = modeConfigs
+            let importedModeIds = Set(modeConfigs.map(\.id))
 
             if let shortcuts = backup.modeShortcuts {
                 for (idString, shortcutBackup) in shortcuts {
@@ -65,7 +67,7 @@ enum BackupImporter {
                     _ = emojiManager.addCustomEmoji(emoji)
                 }
             }
-            print("Successfully imported \(backup.modeConfigs.count) Mode configurations.")
+            print("Successfully imported \(modeConfigs.count) Mode configurations.")
         }
 
         if shouldRepairModePromptSelections {
@@ -177,12 +179,6 @@ enum BackupImporter {
         if let audioDelay = general.audioResumptionDelay {
             mediaController.audioResumptionDelay = audioDelay
         }
-        if let experimentalEnabled = general.isExperimentalFeaturesEnabled {
-            UserDefaults.standard.set(experimentalEnabled, forKey: "isExperimentalFeaturesEnabled")
-            if experimentalEnabled == false {
-                playbackController.isPauseMediaEnabled = false
-            }
-        }
         if let textFormattingEnabled = general.isTextFormattingEnabled {
             UserDefaults.standard.set(textFormattingEnabled, forKey: keyIsTextFormattingEnabled)
         }
@@ -200,6 +196,9 @@ enum BackupImporter {
         }
         if let finishAndSendKey = general.finishAndSendKey.flatMap(FinishAndSendKey.init(rawValue:)) {
             UserDefaults.standard.set(finishAndSendKey.rawValue, forKey: FinishAndSendSettings.key)
+        }
+        if let screenVocabularyEnabled = general.isScreenVocabularyEnabled {
+            UserDefaults.standard.set(screenVocabularyEnabled, forKey: ScreenVocabularySettings.isEnabledKey)
         }
         if let autoLearnEnabled = general.isAutoLearnDictionaryEnabled {
             UserDefaults.standard.set(autoLearnEnabled, forKey: AutoLearnSettings.isEnabledKey)

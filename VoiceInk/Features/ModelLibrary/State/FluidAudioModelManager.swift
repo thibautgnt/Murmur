@@ -205,7 +205,7 @@ class FluidAudioModelManager: ObservableObject {
         activeNetworkProgressIDs[modelName] = downloadID
         downloadStatuses[modelName] = FluidAudioDownloadStatus(
             fractionCompleted: 0.0,
-            message: "Preparing FluidAudio download..."
+            message: String(localized: "Preparing FluidAudio download...")
         )
         defer {
             clearDownloadStatus(for: modelName, downloadID: downloadID)
@@ -247,6 +247,7 @@ class FluidAudioModelManager: ObservableObject {
                 try await Self.optimizeParakeetUnifiedBatchModel()
                 try Task.checkCancellation()
             case .nemotron(let variant):
+                Self.removeIncompleteNemotronFiles(in: Self.nemotronCacheDirectory(for: variant))
                 let modelDirectory = try await StreamingNemotronMultilingualAsrManager.downloadVariant(
                     languageCode: variant.downloadLanguageCode,
                     chunkMs: Self.nemotronChunkMs,
@@ -396,22 +397,24 @@ class FluidAudioModelManager: ObservableObject {
             .union([parakeetUnifiedStreamingEncoderFile])
     }
 
+    // FluidAudio validates and repairs the VAD model when loading it.
     nonisolated private static func vadModelFilesExist() -> Bool {
         let directory = fluidAudioModelsRootDirectory()
             .appendingPathComponent(Repo.vad.folderName, isDirectory: true)
         return ModelNames.VAD.requiredModels.allSatisfy {
-            modelFileIsReady(at: directory.appendingPathComponent($0))
+            FileManager.default.fileExists(atPath: directory.appendingPathComponent($0).path)
         }
     }
 
-    // Match FluidAudio's load-ready check so preserved partial downloads stay retryable.
+    // Core ML crashes instead of throwing on incomplete models.
     nonisolated private static func modelFileIsReady(at url: URL) -> Bool {
         let fileManager = FileManager.default
         var isDirectory: ObjCBool = false
         guard fileManager.fileExists(atPath: url.path, isDirectory: &isDirectory) else { return false }
         guard url.pathExtension == "mlmodelc" else { return true }
+        let requiredFiles = ["coremldata.bin", "model.mil", "weights/weight.bin"]
         guard isDirectory.boolValue,
-            fileManager.fileExists(atPath: url.appendingPathComponent("coremldata.bin").path),
+            requiredFiles.allSatisfy({ fileIsNotEmpty(at: url.appendingPathComponent($0)) }),
             let enumerator = fileManager.enumerator(at: url, includingPropertiesForKeys: nil)
         else { return false }
 
@@ -421,17 +424,48 @@ class FluidAudioModelManager: ObservableObject {
         return true
     }
 
+    nonisolated private static func fileIsNotEmpty(at url: URL) -> Bool {
+        let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        return (size ?? 0) > 0
+    }
+
+    nonisolated private static func compiledModels(in directory: URL) -> [URL] {
+        let contents = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        return (contents ?? []).filter { $0.pathExtension == "mlmodelc" }
+    }
+
+    // FluidAudio skips the download while metadata.json exists.
+    nonisolated private static func removeIncompleteNemotronFiles(in directory: URL) {
+        let brokenModels = compiledModels(in: directory).filter { !modelFileIsReady(at: $0) }
+        let metadataFiles = [
+            ModelNames.NemotronMultilingualStreaming.metadata,
+            ModelNames.NemotronMultilingualStreaming.tokenizer,
+        ].map { directory.appendingPathComponent($0) }
+
+        for url in brokenModels + metadataFiles {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
     nonisolated private static func nemotronRequiredFilesExist(in directory: URL) -> Bool {
+        guard compiledModels(in: directory).allSatisfy({ modelFileIsReady(at: $0) }) else { return false }
+
         let requiredFiles = [
             ModelNames.NemotronMultilingualStreaming.metadata,
             ModelNames.NemotronMultilingualStreaming.tokenizer,
-            ModelNames.NemotronMultilingualStreaming.encoderFile,
         ]
 
         let requiredFilesExist = requiredFiles.allSatisfy {
             modelFileIsReady(at: directory.appendingPathComponent($0))
         }
         guard requiredFilesExist else { return false }
+
+        // Newer downloads ship encoder_v2 instead of encoder; FluidAudio loads either.
+        let hasEncoder = [
+            ModelNames.NemotronMultilingualStreaming.encoderV2File,
+            ModelNames.NemotronMultilingualStreaming.encoderFile,
+        ].contains { modelFileIsReady(at: directory.appendingPathComponent($0)) }
+        guard hasEncoder else { return false }
 
         let hasFusedDecoder = [
             "decoder_joint_argmax.mlmodelc",

@@ -94,6 +94,7 @@ struct RecentTranscriptsTests {
 
         listed[0].enhancedText = "better"
         listed[1].enhancedText = ""
-        #expect(listed[0].preferredText == "better" && listed[1].preferredText == "t5")
+        #expect(listed[0].preferredHistoryText == "better" && listed[1].preferredHistoryText == "t5")
     }
 }
+
